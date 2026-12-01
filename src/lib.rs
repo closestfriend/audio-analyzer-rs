@@ -340,4 +340,40 @@ mod tests {
         assert_eq!(audio.len(), 4);
         assert!(!audio.is_empty());
     }
+
+    // Fixture: 0.1 s, 440 Hz sine, stereo, 24-bit big-endian PCM AIFF — the
+    // format Ableton writes to Samples/Recorded. Generated with:
+    //   ffmpeg -f lavfi -i "sine=frequency=440:duration=0.1:sample_rate=44100" \
+    //          -ac 2 -c:a pcm_s24be tests/fixtures/sine_440hz_0.1s_s24be.aif
+    // ffmpeg's sine source has amplitude 1/8, and `-ac 2` pans it into each
+    // channel at -3 dB, so each channel peaks at 0.125 / sqrt(2) ≈ 0.0884
+    // (ffmpeg astats on the fixture: -21.07 dBFS). A wrong byte order would
+    // decode to noise peaking near 1.0.
+    const AIFF_FIXTURE_PEAK: f32 = 0.0884;
+    const AIFF_FIXTURE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/sine_440hz_0.1s_s24be.aif"
+    );
+
+    fn peak(samples: &[f32]) -> f32 {
+        samples.iter().fold(0.0, |m, s| m.max(s.abs()))
+    }
+
+    #[test]
+    fn test_load_audio_decodes_24bit_aiff() {
+        let audio = load_audio(AIFF_FIXTURE).expect("AIFF should decode");
+        assert_eq!(audio.sample_rate, 44100);
+        assert!((audio.duration - 0.1).abs() < 0.01, "duration {}", audio.duration);
+        let p = peak(&audio.samples);
+        assert!((p - AIFF_FIXTURE_PEAK).abs() < 0.005, "peak {}", p);
+    }
+
+    #[test]
+    fn test_load_audio_stereo_decodes_24bit_aiff() {
+        let audio = load_audio_stereo(AIFF_FIXTURE).expect("AIFF should decode");
+        assert_eq!(audio.channels, 2);
+        assert_eq!(audio.sample_rate, 44100);
+        let p = peak(&audio.left);
+        assert!((p - AIFF_FIXTURE_PEAK).abs() < 0.005, "left peak {}", p);
+    }
 }

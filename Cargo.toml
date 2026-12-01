@@ -20,7 +20,7 @@ path = "src/mcp_server.rs"
 
 [dependencies]
 # Symphonia: pure-Rust audio decoding.
-symphonia = { version = "0.5", features = ["mp3", "ogg", "aac", "flac", "wav", "pcm"] }
+symphonia = { version = "0.5", features = ["mp3", "ogg", "aac", "flac", "wav", "aiff", "pcm"] }
 
 # RustFFT: Fast Fourier Transform, the core algorithm behind spectral analysis.
 rustfft = "6.2"
